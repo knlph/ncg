@@ -86,4 +86,6 @@ On the start screen type `Doneman123` → a passphrase field appears → enter t
  
 ## Not included (by design)
 Anti-spam, anti-raid, max-length settings, image/link toggles, kick and scheduled announcements were removed in your spec. Message reactions/replies columns exist (`reply_to`) but the UI for them is not built yet.
+
+ALSO PLEASE CREDIT ME  AT NIAMNANGALIA1234@GMAIL.COM
  
