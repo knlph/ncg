@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-theme="midnight">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NiamChat</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E💜%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<!-- PAGE 1: USERNAME ENTRY -->
+<section id="entry" class="screen">
+  <div class="entry-card">
+    <svg class="logo" viewBox="0 0 640 200" role="img" aria-label="NiamChat">
+      <defs>
+        <linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#d8b4fe"/><stop offset=".5" stop-color="#a855f7"/><stop offset="1" stop-color="#e879f9"/></linearGradient>
+        <filter id="glow" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <path id="arc" d="M30 160 Q320 10 610 160"/>
+      </defs>
+      <text class="logo-t" filter="url(#glow)" fill="url(#lg)"><textPath href="#arc" startOffset="50%" text-anchor="middle">NiamChat</textPath></text>
+    </svg>
+    <p class="tag">Real-time chat under a purple night sky</p>
+    <form id="entry-form" autocomplete="off">
+      <input id="in-name" maxlength="20" placeholder="Choose a username" aria-label="Username" required>
+      <input id="in-pass" type="password" class="hidden" placeholder="Owner passphrase" aria-label="Owner passphrase">
+      <button class="btn glow big" id="in-go">Enter NiamChat</button>
+      <p id="entry-err" class="err" role="alert"></p>
+    </form>
+  </div>
+</section>
+
+<!-- PAGES 6 & 7: BAN SCREENS -->
+<section id="ban" class="screen hidden"></section>
+
+<!-- PAGE 2: MAIN WEBSITE -->
+<div id="app" class="hidden">
+  <aside id="left" class="side glass"></aside>
+  <main id="center">
+    <header id="top" class="glass"></header>
+    <div id="stage"></div>
+  </main>
+  <aside id="right" class="side glass"></aside>
+  <div id="scrim"></div>
+</div>
+
+<div id="toasts" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
