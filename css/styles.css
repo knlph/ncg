@@ -211,3 +211,26 @@ table { width: 100%; border-collapse: collapse; font-size: .88rem; } th, td { te
 .msg.me:not(.owner) .bub a { color: inherit; text-decoration: underline; }
 .msg.me .tools { right: auto; left: .6rem; }
 @media (max-width: 960px) { .mb { max-width: 86%; } }
+
+/* ---------- Rank bubbles: Admin = red, Creator = cooler purple (Owner stays the flashiest) ---------- */
+.msg.admin .bub, .msg.me.admin .bub {
+  background: linear-gradient(135deg, rgba(255,77,96,.34), rgba(190,24,50,.24));
+  border: 1px solid color-mix(in srgb, var(--c-admin) 65%, transparent);
+  color: var(--text); box-shadow: 0 2px 12px color-mix(in srgb, var(--c-admin) 22%, transparent);
+}
+.msg.creator .bub, .msg.me.creator .bub {
+  position: relative; overflow: hidden; border: 0; padding: .6rem .95rem; color: var(--text);
+  background: linear-gradient(135deg, rgba(185,131,255,.34), rgba(124,58,237,.2) 55%, rgba(232,121,249,.22));
+  box-shadow: 0 0 22px color-mix(in srgb, var(--c-creator) 38%, transparent), inset 0 0 16px rgba(220,190,255,.1);
+}
+.msg.creator .bub::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.3px; pointer-events: none;
+  background: conic-gradient(from var(--ang), #e9d5ff, #a855f7, #f0abfc, #7c3aed, #e9d5ff);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: spin 7s linear infinite;
+}
+.msg.creator .bub::after {
+  content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.2), transparent); transform: skewX(-18deg);
+  animation: shimmer 6s ease-in-out infinite;
+}
