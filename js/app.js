@@ -18,7 +18,7 @@ if (!cfg.SUPABASE_URL || cfg.SUPABASE_URL.includes('YOUR-')) {
 const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
 async function rpc(fn, args) { const { data, error } = await sb.rpc(fn, args || {}); if (error) throw new Error(error.message); return data; }
 async function q(promise) { const { data, error } = await promise; if (error) throw new Error(error.message); return data; }
-const safe = fn => async (...a) => { try { return await fn(...a); } catch (e) { toast(e.message || String(e), 'err'); } };
+const safe = fn => async (...a) => { try { return await fn(...a); } catch (e) { console.error(e); toast(e.message || String(e), 'err'); } };
 const myLvl = () => (S.me ? (S.me.banned ? 0 : LV[S.me.eff_rank]) : 0);
 const user = id => S.dir.get(id) || { id, username: 'Unknown', rank: 'normal' };
 const fmtT = ts => { const d = new Date(ts), n = new Date(); const t = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === n.toDateString() ? t : d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ' + t; };
@@ -109,7 +109,13 @@ const FX = (() => {
   rs(); init(); frame();
   return { set(m) { mode = m; cancelAnimationFrame(raf); init(); frame(); } };
 })();
-function applyTheme(t) { if (!THEMES.find(x => x[0] === t)) t = 'midnight'; document.documentElement.dataset.theme = t; localStorage.setItem('niam-theme', t); setTimeout(() => FX.set(t), 30); }
+function setFavicon(t) {
+  const c = { midnight: ['#c084fc', '#6d28d9'], sakura: ['#f9a8d4', '#db2777'], ocean: ['#67e8f9', '#0e7490'], amoled: ['#fafafa', '#8a8a8a'], crimson: ['#ff5c7a', '#9f1239'], arctic: ['#93c5fd', '#2563eb'] }[t] || ['#c084fc', '#6d28d9'];
+  const ink = t === 'amoled' ? '#000' : '#fff', n = t === 'amoled' ? '#fff' : c[1];
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='${c[0]}'/><stop offset='1' stop-color='${c[1]}'/></linearGradient></defs><rect width='64' height='64' rx='16' fill='url(#g)'/><rect x='10' y='13' width='44' height='31' rx='9' fill='${ink}'/><path d='M20 43v11l12-11z' fill='${ink}'/><path d='M23 37V21l18 16V21' fill='none' stroke='${n}' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/></svg>`;
+  const l = document.getElementById('fav'); if (l) l.href = 'data:image/svg+xml,' + encodeURIComponent(svg);
+}
+function applyTheme(t) { if (!THEMES.find(x => x[0] === t)) t = 'midnight'; document.documentElement.dataset.theme = t; localStorage.setItem('niam-theme', t); setFavicon(t); setTimeout(() => FX.set(t), 30); }
 applyTheme(localStorage.getItem('niam-theme') || 'midnight');
 
 /* ===================== boot & entry ===================== */
@@ -129,6 +135,7 @@ $('#entry-form').addEventListener('submit', async e => {
     let { data: { session } } = await sb.auth.getSession();
     if (!session) { const r = await sb.auth.signInAnonymously(); if (r.error) throw new Error(r.error.message + ' (enable Anonymous sign-ins in Supabase)'); }
     S.me = await rpc('join_chat', { p_username: name, p_passphrase: isOwner ? pass.value : null });
+    if (!S.me) throw new Error('Could not load your profile. Please try again.');
     $('#entry').classList.add('out'); setTimeout(() => { $('#entry').classList.remove('out'); enter(); }, 450);
   } catch (ex) { err.textContent = ex.message; } finally { btn.disabled = false; }
 });
@@ -140,7 +147,14 @@ async function enter() {
   setInterval(safe(async () => { await refreshMe(); await loadDir(); if (S.view === 'dir') renderDir(); }), 30000);
   setInterval(tick, 1000);
 }
-async function refreshMe() { const me = await getMe(); if (!me) return; S.me = me; applyMe(); }
+// Key of the fields that matter for rank / mute / ban state (ignores last_seen and message_count)
+const PK = m => [m.rank, m.prev_rank, m.username, m.ban_type, m.ban_reason, ...['rank_expires_at', 'staff_suspended_until', 'mute_until', 'ban_until'].map(k => m[k] ? Date.parse(m[k]) : 0)].join('|');
+async function refreshMe() {
+  const me = await getMe(); if (!me) return;
+  const changed = !S.me || PK(me) !== PK(S.me) || me.banned !== S.me.banned || me.muted !== S.me.muted || me.eff_rank !== S.me.eff_rank;
+  S.me = me; if (changed) applyMe();
+}
+const onSelf = async p => { if (p.new && S.me && PK(p.new) !== PK(S.me)) await refreshMe(); };
 function applyMe() {
   if (S.me.banned) { showScreen('ban'); renderBan(); }
   else {
@@ -183,6 +197,7 @@ function initApp() {
   renderLeft(); renderTop(); renderRight(); go('welcome');
 }
 function renderLeft() {
+  if (!S.me) return;
   const lv = myLvl(), rooms = S.rooms.filter(r => lv >= r.min_level), rk = S.me.eff_rank;
   $('#left').innerHTML = `<div class="brand">NiamChat</div>
     <div class="search"><input id="usearch" placeholder="Search users…" autocomplete="off"><div id="sres" class="sres glass hidden"></div></div>
@@ -200,11 +215,13 @@ function renderLeft() {
   };
 }
 function renderTop() {
+  if (!S.me) return;
   const m = S.me, u = user(m.id), title = { welcome: 'Welcome', dir: 'User Directory', contact: m.eff_rank === 'owner' ? 'Inbox' : 'Contact Niam', room: S.rooms.find(r => r.id === S.room)?.name || '' }[S.view] || '';
   $('#top').innerHTML = `<button class="btn ghost only-m" data-toggle="left" aria-label="Menu">☰</button><h2>${esc(title)}</h2><span class="grow"></span>
     <button class="chip-btn" data-toggle="right" aria-label="Open profile">${avHTML({ ...u, rank: m.eff_rank, username: m.eff_rank === 'owner' ? 'Niam' : m.username })}<span>${nameHTML({ id: m.id, rank: m.eff_rank, username: m.username })}</span></button>`;
 }
 function renderRight() {
+  if (!S.me) return;
   const m = S.me, rank = m.eff_rank, label = rank === 'owner' ? 'Niam | Owner' : m.username;
   $('#right').innerHTML = `<div class="row"><b class="grow">My profile</b><button class="btn ghost sm" data-toggle="right">✕</button></div>
     ${avHTML({ rank, username: m.username }, 'lg')}<div style="text-align:center;margin:.6rem 0">${nameHTML({ id: m.id, rank, username: m.username })}<br><span class="rank-chip ${rank}">${BADGE[rank]} ${rank}</span></div>
@@ -240,7 +257,7 @@ document.addEventListener('click', safe(async e => {
 
 /* ===================== rooms & messages ===================== */
 async function openRoom(id) {
-  S.room = id; S.unread[id] = 0; S.cp = null;
+  S.room = id; S.unread[id] = 0; S.cp = null; S.painted = null;
   const room = S.rooms.find(r => r.id === id);
   $('#stage').innerHTML = `<div class="room-head glass" style="border:0"><div class="grow"><b id="rh-name"></b><div class="muted" id="rh-desc" style="font-size:.84rem"></div></div><span id="rh-flags"></span></div><div id="pin"></div><div class="list" id="list"></div><div id="comp"></div>`;
   S.msgs = (await q(sb.from('messages').select('*').eq('room_id', id).order('created_at', { ascending: false }).limit(100))).reverse();
@@ -261,18 +278,19 @@ function paintRoom(keepComposer) {
   const pin = S.msgs.find(m => m.pinned);
   $('#pin').innerHTML = pin ? `<div class="pinbar">📌<span>${esc(pin.content)}</span></div>` : '';
   const list = $('#list'), near = list.scrollHeight - list.scrollTop - list.clientHeight < 140 || !list.children.length;
-  list.innerHTML = (room.welcome ? `<div class="sysmsg">${esc(room.welcome)}</div>` : '') + S.msgs.map((m, i) => msgHTML(m, S.msgs[i - 1])).join('');
+  list.innerHTML = (room.welcome ? `<div class="sysmsg">${esc(room.welcome)}</div>` : '') + S.msgs.map((m, i) => msgHTML(m, S.msgs[i - 1], !!S.painted && !S.painted.has(m.id))).join('');
+  S.painted = new Set(S.msgs.map(m => m.id));
   if (near) list.scrollTop = list.scrollHeight;
   if (!keepComposer || !$('#comp textarea')) paintComposer();
   paintComposerState();
 }
-function msgHTML(m, prev) {
+function msgHTML(m, prev, fresh) {
   if (m.kind === 'system') return `<div class="sysmsg">⚙️ ${esc(m.content)}</div>`;
   if (m.kind === 'announcement') return `<div class="announce">📢 <b>Announcement from Niam</b><p>${linkify(esc(m.content))}</p><time class="muted">${fmtT(m.created_at)}</time>${toolsHTML(m)}</div>`;
   const u = user(m.sender_id), cont = prev && prev.sender_id === m.sender_id && prev.kind !== 'system' && prev.kind !== 'announcement' && new Date(m.created_at) - new Date(prev.created_at) < 3e5;
   const body = m.kind === 'poll' ? pollHTML(m.poll_id) : linkify(esc(m.content));
   const spark = u.rank === 'owner' ? '<i class="sp" style="left:8%;top:20%"></i><i class="sp" style="right:10%;top:60%;animation-delay:.8s"></i><i class="sp" style="left:48%;bottom:12%;animation-delay:1.5s"></i>' : '';
-  return `<div class="msg ${u.rank} ${m.sender_id === S.me.id ? 'me' : ''} ${cont ? 'cont' : ''}" data-mid="${m.id}">${avHTML(u)}<div class="mb"><div class="mh">${nameHTML(u)}<time>${fmtT(m.created_at)}</time>${m.pinned ? '📌' : ''}</div><div class="bub ${m.kind === 'poll' ? 'poll' : ''}">${spark}${body}</div></div>${toolsHTML(m)}</div>`;
+  return `<div class="msg ${u.rank} ${m.sender_id === S.me.id ? 'me' : ''} ${cont ? 'cont' : ''} ${fresh ? 'new' : ''}" data-mid="${m.id}">${avHTML(u)}<div class="mb"><div class="mh">${nameHTML(u)}<time>${fmtT(m.created_at)}</time>${m.pinned ? '📌' : ''}</div><div class="bub ${m.kind === 'poll' ? 'poll' : ''}">${spark}${body}</div></div>${toolsHTML(m)}</div>`;
 }
 function pollHTML(pid) {
   const p = S.polls.get(pid); if (!p) return '<span class="muted">Loading poll…</span>';
@@ -335,7 +353,7 @@ function subscribe() {
   if (S.ch) return;
   const on = (table, cb, filter) => ({ ev: { event: '*', schema: 'public', table, ...(filter ? { filter } : {}) }, cb });
   let ch = sb.channel('niamchat');
-  [on('messages', onMsg), on('profiles', safe(refreshMe), `id=eq.${S.me.id}`), on('rooms', safe(onRoom)),
+  [on('messages', onMsg), on('profiles', safe(onSelf), `id=eq.${S.me.id}`), on('rooms', safe(onRoom)),
    on('polls', safe(async p => { if (p.new?.id) { S.polls.set(p.new.id, p.new); repaintPoll(p.new.id); } })),
    on('poll_votes', safe(async p => { const id = (p.new?.poll_id) ?? (p.old?.poll_id); if (id && S.polls.has(id)) { const vs = await q(sb.from('poll_votes').select('*').eq('poll_id', id)); S.votes.set(id, vs); repaintPoll(id); } })),
    on('notices', safe(showNotices), `user_id=eq.${S.me.id}`), on('contact_messages', onContact)
