@@ -11,6 +11,7 @@ const THEMES = [['midnight', '🌌', 'Midnight Purple'], ['sakura', '🌸', 'Sak
 const ICON = { public: '🌍', admin: '🛡️', creator: '💎' };
 const S = { me: null, dir: new Map(), rooms: [], room: null, view: 'welcome', msgs: [], unread: {}, polls: new Map(), votes: new Map(), cp: null, booted: false, ch: null, tm: null };
 
+const H = (window.NiamHooks = window.NiamHooks || {});   // optional add-ons (js/images.js) plug in here
 if (!cfg.SUPABASE_URL || cfg.SUPABASE_URL.includes('YOUR-')) {
   document.body.innerHTML = '<p style="padding:2rem;font-family:sans-serif;color:#fff">Open <b>js/config.js</b> and paste your Supabase URL and anon key.</p>';
   return;
@@ -31,7 +32,10 @@ function nameHTML(u) {
   const label = u.rank === 'owner' ? 'Niam | Owner' : u.username;
   return `<a class="nm ${u.rank}" data-user="${u.id}">${BADGE[u.rank] ? `<span class="bdg">${BADGE[u.rank]}</span>` : ''}${esc(label)}</a>`;
 }
-const avHTML = (u, cls = '') => `<div class="av ${u.rank === 'owner' ? 'owner' : ''} ${cls}">${u.rank === 'owner' ? '👑' : esc((u.username || '?')[0].toUpperCase())}${u.online != null ? `<i class="dot ${u.online ? 'on' : ''}"></i>` : ''}</div>`;
+const avInner = u => u.avatar_path
+  ? `<img class="av-img" src="${cfg.SUPABASE_URL}/storage/v1/object/public/avatars/${encodeURI(u.avatar_path)}" alt="" loading="lazy">`
+  : (u.rank === 'owner' ? '👑' : esc((u.username || '?')[0].toUpperCase()));
+const avHTML = (u, cls = '') => `<div class="av ${u.rank === 'owner' ? 'owner' : ''} ${cls}">${avInner(u)}${u.online != null ? `<i class="dot ${u.online ? 'on' : ''}"></i>` : ''}</div>`;
 
 /* ===================== modal & dialog ===================== */
 function openModal(title, html, cls = '') {
@@ -146,6 +150,7 @@ async function enter() {
   await loadDir(); subscribe(); applyMe();
   setInterval(safe(async () => { await refreshMe(); await loadDir(); if (S.view === 'dir') renderDir(); }), 30000);
   setInterval(tick, 1000);
+  if (H.onEnter) H.onEnter().catch(console.error);
 }
 // Key of the fields that matter for rank / mute / ban state (ignores last_seen and message_count)
 const PK = m => [m.rank, m.prev_rank, m.username, m.ban_type, m.ban_reason, ...['rank_expires_at', 'staff_suspended_until', 'mute_until', 'ban_until'].map(k => m[k] ? Date.parse(m[k]) : 0)].join('|');
@@ -224,12 +229,13 @@ function renderRight() {
   if (!S.me) return;
   const m = S.me, rank = m.eff_rank, label = rank === 'owner' ? 'Niam | Owner' : m.username;
   $('#right').innerHTML = `<div class="row"><b class="grow">My profile</b><button class="btn ghost sm" data-toggle="right">✕</button></div>
-    ${avHTML({ rank, username: m.username }, 'lg')}<div style="text-align:center;margin:.6rem 0">${nameHTML({ id: m.id, rank, username: m.username })}<br><span class="rank-chip ${rank}">${BADGE[rank]} ${rank}</span></div>
+    ${avHTML({ rank, username: m.username, avatar_path: m.avatar_path }, 'lg')}<div style="text-align:center;margin:.6rem 0">${nameHTML({ id: m.id, rank, username: m.username })}<br><span class="rank-chip ${rank}">${BADGE[rank]} ${rank}</span></div>
     <div class="grid2"><div class="stat"><span class="muted">Joined</span><b>${fmtD(m.created_at)}</b></div><div class="stat"><span class="muted">Messages</span><b>${m.message_count}</b></div></div>
     ${rank === 'owner' ? '' : `<h6>Username</h6><form id="rename" class="row"><input id="newname" value="${esc(m.username)}" maxlength="20"><button class="btn sm primary">Save</button></form>`}
     <h6>Theme</h6><div class="themes">${THEMES.map(t => `<button data-theme="${t[0]}" class="${document.documentElement.dataset.theme === t[0] ? 'on' : ''}">${t[1]} ${t[2]}</button>`).join('')}</div>
     <button class="btn ghost" id="signout" style="margin-top:1rem">Sign out</button>`;
   const f = $('#rename'); if (f) f.onsubmit = safe(async e => { e.preventDefault(); S.me = await rpc('rename_me', { p_new: $('#newname').value }); await loadDir(); renderLeft(); renderTop(); renderRight(); toast('Username updated'); });
+  if (H.afterRight) H.afterRight();
   $('#signout').onclick = async () => { if (confirm('Sign out? Non-owner accounts are tied to this device and cannot be recovered after signing out.')) { await sb.auth.signOut(); location.reload(); } };
 }
 
@@ -238,7 +244,7 @@ async function go(view, id) {
   S.view = view; $('#app').classList.remove('left-open');
   if (view === 'panel') { S.view = S.room ? 'room' : 'welcome'; return myLvl() === 4 ? ownerPanel() : staffPanel(); }
   if (view === 'room') await openRoom(id); else S.cp = null;
-  if (view === 'welcome') $('#stage').innerHTML = `<div class="welcome glass"><div style="font-size:3rem">🌌</div><h1>Welcome to NiamChat</h1><p class="muted">Pick a chat on the left, or open the directory to find people. The night sky is yours.</p></div>`;
+  if (view === 'welcome' && !(H.renderWelcome && H.renderWelcome())) $('#stage').innerHTML = `<div class="welcome glass"><div style="font-size:3rem">🌌</div><h1>Welcome to NiamChat</h1><p class="muted">Pick a chat on the left, or open the directory to find people. The night sky is yours.</p></div>`;
   if (view === 'dir') renderDir();
   if (view === 'contact') myLvl() === 4 ? renderInbox() : (S.cp = null, $('#stage').innerHTML = '<div class="room-head"><b>📨 Contact Niam</b><span class="muted">Reports, questions, appeals and staff rank requests.</span></div><div id="cpane" class="cpane" style="flex:1;display:flex;flex-direction:column;min-height:0"></div>', contactPane($('#cpane'), S.me.id));
   renderLeft(); renderTop();
@@ -288,9 +294,9 @@ function msgHTML(m, prev, fresh) {
   if (m.kind === 'system') return `<div class="sysmsg">⚙️ ${esc(m.content)}</div>`;
   if (m.kind === 'announcement') return `<div class="announce">📢 <b>Announcement from Niam</b><p>${linkify(esc(m.content))}</p><time class="muted">${fmtT(m.created_at)}</time>${toolsHTML(m)}</div>`;
   const u = user(m.sender_id), cont = prev && prev.sender_id === m.sender_id && prev.kind !== 'system' && prev.kind !== 'announcement' && new Date(m.created_at) - new Date(prev.created_at) < 3e5;
-  const body = m.kind === 'poll' ? pollHTML(m.poll_id) : linkify(esc(m.content));
+  const body = m.kind === 'poll' ? pollHTML(m.poll_id) : m.kind === 'image' ? (H.imgHTML ? H.imgHTML(m) : '<span class="muted">[image]</span>') : linkify(esc(m.content));
   const spark = u.rank === 'owner' ? '<i class="sp" style="left:8%;top:20%"></i><i class="sp" style="right:10%;top:60%;animation-delay:.8s"></i><i class="sp" style="left:48%;bottom:12%;animation-delay:1.5s"></i>' : '';
-  return `<div class="msg ${u.rank} ${m.sender_id === S.me.id ? 'me' : ''} ${cont ? 'cont' : ''} ${fresh ? 'new' : ''}" data-mid="${m.id}">${avHTML(u)}<div class="mb"><div class="mh">${nameHTML(u)}<time>${fmtT(m.created_at)}</time>${m.pinned ? '📌' : ''}</div><div class="bub ${m.kind === 'poll' ? 'poll' : ''}">${spark}${body}</div></div>${toolsHTML(m)}</div>`;
+  return `<div class="msg ${u.rank} ${m.sender_id === S.me.id ? 'me' : ''} ${cont ? 'cont' : ''} ${fresh ? 'new' : ''}" data-mid="${m.id}">${avHTML(u)}<div class="mb"><div class="mh">${nameHTML(u)}<time>${fmtT(m.created_at)}</time>${m.pinned ? '📌' : ''}</div><div class="bub ${m.kind === 'poll' ? 'poll' : ''} ${m.kind === 'image' ? 'imgb' : ''}">${spark}${body}</div></div>${toolsHTML(m)}</div>`;
 }
 function pollHTML(pid) {
   const p = S.polls.get(pid); if (!p) return '<span class="muted">Loading poll…</span>';
@@ -309,7 +315,7 @@ function toolsHTML(m) {
 }
 async function msgAction(act, id) {
   const m = S.msgs.find(x => x.id === id); if (!m) return;
-  if (act === 'del') return rpc('mod_delete_message', { p_id: id });
+  if (act === 'del') { await rpc('mod_delete_message', { p_id: id }); if (m.image_path && H.removeFile) H.removeFile('chat-images', m.image_path); return; }
   if (act === 'pin') return rpc('owner_pin', { p_id: id, p_pinned: !m.pinned });
   if (act === 'report') return reportDialog(m.sender_id, id);
   if (act === 'mute') return muteDialog(m.sender_id);
@@ -330,6 +336,7 @@ function paintComposer() {
   ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 150) + 'px'; });
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
   $('#send').onclick = send;
+  if (H.afterComposer) H.afterComposer();
 }
 const send = safe(async () => {
   const ta = $('#mi'), v = ta.value.trim(); if (!v || ta.disabled) return;
@@ -367,6 +374,7 @@ const onMsg = safe(async p => {
   const m = p.new;
   if (p.eventType === 'UPDATE') { const i = S.msgs.findIndex(x => x.id === m.id); if (i > -1) { S.msgs[i] = m; if (S.view === 'room' && S.room === m.room_id) paintRoom(true); } return; }
   await ensureUser(m.sender_id); if (m.poll_id) await loadPolls([m.poll_id]);
+  if (H.onEvent) H.onEvent('message', m);
   if (m.kind === 'announcement') toast('📢 Announcement: ' + m.content.slice(0, 140));
   if (S.view === 'room' && S.room === m.room_id) { S.msgs.push(m); paintRoom(true); }
   else if (m.sender_id !== S.me.id) { S.unread[m.room_id] = (S.unread[m.room_id] || 0) + 1; renderLeft(); }
@@ -374,7 +382,7 @@ const onMsg = safe(async p => {
 async function showNotices() {
   if (!S.me || S.me.banned) return;
   const ns = await q(sb.from('notices').select('*').eq('seen', false).order('created_at'));
-  for (const n of ns) { toast((n.kind === 'warning' ? '⚠️ Official warning: ' : '💠 ') + n.body, n.kind === 'warning' ? 'err' : ''); await sb.from('notices').update({ seen: true }).eq('id', n.id); }
+  for (const n of ns) { if (H.onEvent) H.onEvent('notice', n); toast((n.kind === 'warning' ? '⚠️ Official warning: ' : '💠 ') + n.body, n.kind === 'warning' ? 'err' : ''); await sb.from('notices').update({ seen: true }).eq('id', n.id); }
 }
 
 /* ===================== contact niam ===================== */
@@ -393,6 +401,7 @@ async function contactPane(box, threadId) {
 }
 const onContact = safe(async p => {
   if (p.eventType !== 'INSERT') return; const r = p.new; await ensureUser(r.sender_id);
+  if (H.onEvent) H.onEvent('contact', r);
   if (S.cp && S.cp.threadId === r.thread_user && document.body.contains(S.cp.list)) {
     if (S.cp.list.querySelector('p.muted')) S.cp.list.innerHTML = '';
     S.cp.list.insertAdjacentHTML('beforeend', S.cp.row(r)); S.cp.list.scrollTop = S.cp.list.scrollHeight;
@@ -449,6 +458,7 @@ async function ownerSection(mo, id) {
     <h4 style="margin:1rem 0 .4rem">Moderation history</h4>${log.map(l => `<div class="logline"><time>${fmtT(l.created_at)}</time>${logText(l)}</div>`).join('') || '<p class="muted">Clean record.</p>'}
     ${del.length ? `<h4 style="margin:1rem 0 .4rem">Deleted messages (retained)</h4>${del.map(d => `<div class="logline"><time>${fmtT(d.deleted_at)}</time>${esc(d.content.slice(0, 160))}</div>`).join('')}` : ''}`;
   $$('[data-oa]', sec).forEach(b => b.onclick = safe(async () => { if (await ownerAction(b.dataset.oa, u)) { toast('Done'); await loadDir(); ownerSection(mo, id); } }));
+  if (H.afterOwnerSection) H.afterOwnerSection(sec, u, () => ownerSection(mo, id));
 }
 async function ownerAction(a, u) {
   const id = u.id, perm = { d: { name: 'd', type: 'duration', label: 'Duration', def: 1, perm: true } };
@@ -461,7 +471,7 @@ async function ownerAction(a, u) {
   }
   if (a === 'unban') { await rpc('owner_unban', { p_target: id }); return true; }
   if (a === 'warn') { const v = await dialog({ title: `Warn ${u.username}`, fields: [{ name: 'r', label: 'Warning reason', type: 'textarea', required: true }], ok: 'Issue warning' }); if (!v) return; await rpc('owner_warn', { p_target: id, p_reason: v.r }); return true; }
-  if (a === 'purge') { if (!confirm(`Delete all of ${u.username}'s messages?`)) return; const n = await rpc('mod_purge_user', { p_target: id }); toast(`${n} messages purged`); return true; }
+  if (a === 'purge') { if (!confirm(`Delete all of ${u.username}'s messages?`)) return; const cl = H.prePurge ? await H.prePurge(id) : null; const n = await rpc('mod_purge_user', { p_target: id }); if (cl) cl(); toast(`${n} messages purged`); return true; }
   if (a === 'rank') {
     const v = await dialog({ title: `Set rank for ${u.username}`, fields: [{ name: 'rank', type: 'select', label: 'Rank', options: [['creator', '💎 Creator'], ['admin', '🛡️ Admin'], ['normal', '👤 Normal (demote)']] }, { ...perm.d, permLabel: 'Permanent (otherwise temporary: previous rank returns)' }], ok: 'Apply' });
     if (!v) return; await rpc('owner_set_rank', { p_target: id, p_rank: v.rank, p_seconds: v.d }); return true;
@@ -492,14 +502,15 @@ function staffPanel() {
         <h4 style="margin:1rem 0 .4rem">Purge a user's messages</h4><label>User<select id="p-u">${opts}</select></label><label>Room<select id="p-r"><option value="">All rooms I can access</option>${rooms.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join('')}</select></label><button class="btn danger" id="p-go">Purge</button>`;
       $('#m-go', mo.el).onclick = safe(() => muteDialog($('#m-u', mo.el).value).then(tabs.tools));
       $$('[data-um]', mo.el).forEach(b => b.onclick = safe(async () => { await rpc('mod_unmute', { p_target: b.dataset.um }); tabs.tools(); }));
-      $('#p-go', mo.el).onclick = safe(async () => { if (!confirm('Purge these messages?')) return; const n = await rpc('mod_purge_user', { p_target: $('#p-u', mo.el).value, p_room: $('#p-r', mo.el).value || null }); toast(`${n} messages purged`); });
+      $('#p-go', mo.el).onclick = safe(async () => { if (!confirm('Purge these messages?')) return; const cl = H.prePurge ? await H.prePurge($('#p-u', mo.el).value, $('#p-r', mo.el).value || null) : null; const n = await rpc('mod_purge_user', { p_target: $('#p-u', mo.el).value, p_room: $('#p-r', mo.el).value || null }); if (cl) cl(); toast(`${n} messages purged`); });
     },
     polls: () => pollForm($('#tb', mo.el)),
     reports: () => reportsTab($('#tb', mo.el))
   };
   tabBar(mo, tabs);
 }
-function tabBar(mo, tabs) { $$('.tabs button', mo.el).forEach(b => b.onclick = safe(async () => { $$('.tabs button', mo.el).forEach(x => x.classList.toggle('on', x === b)); await tabs[b.dataset.t](); })); safe(tabs[Object.keys(tabs)[0]])(); }
+function tabBar(mo, tabs) {
+  if (H.ownerTabs && $('[data-t="images"]', mo.el)) Object.assign(tabs, H.ownerTabs(mo, () => $('#tb', mo.el))); $$('.tabs button', mo.el).forEach(b => b.onclick = safe(async () => { $$('.tabs button', mo.el).forEach(x => x.classList.toggle('on', x === b)); await tabs[b.dataset.t](); })); safe(tabs[Object.keys(tabs)[0]])(); }
 function pollForm(box) {
   const rooms = S.rooms.filter(r => myLvl() >= r.min_level);
   box.innerHTML = `<label>Room<select id="pl-r">${rooms.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join('')}</select></label><label>Question<input id="pl-q" maxlength="300"></label><label>Options (one per line, 2-6)<textarea id="pl-o" rows="4"></textarea></label><label>Ends after (minutes, blank = until ended)<input id="pl-m" type="number" min="1"></label><button class="btn primary" id="pl-go">Create poll</button>`;
@@ -513,7 +524,7 @@ async function reportsTab(box) {
 
 /* ===================== owner panel ===================== */
 function ownerPanel() {
-  const mo = openModal('👑 Owner Panel', `<div class="tabs">${[['users', 'Users'], ['staff', 'Staff'], ['logs', 'Action logs'], ['reports', 'Reports'], ['rooms', 'Rooms'], ['bcast', 'Broadcast'], ['polls', 'Polls'], ['auto', 'Warnings']].map((t, i) => `<button data-t="${t[0]}" class="${i ? '' : 'on'}">${t[1]}</button>`).join('')}</div><div id="tb"></div>`);
+  const mo = openModal('👑 Owner Panel', `<div class="tabs">${[['users', 'Users'], ['staff', 'Staff'], ['logs', 'Action logs'], ['reports', 'Reports'], ['rooms', 'Rooms'], ['bcast', 'Broadcast'], ['polls', 'Polls'], ['auto', 'Warnings'], ...(H.tabLabels || [])].map((t, i) => `<button data-t="${t[0]}" class="${i ? '' : 'on'}">${t[1]}</button>`).join('')}</div><div id="tb"></div>`);
   const box = () => $('#tb', mo.el);
   const userTable = rows => `<input id="ut-q" placeholder="Filter…" style="margin-bottom:.6rem"><table><tr><th>User</th><th>Rank</th><th>Status</th><th>Joined</th></tr>${rows.map(p => {
     const st = []; if (p.ban_type === 'perm' || (p.ban_type === 'temp' && new Date(p.ban_until) > Date.now())) st.push('⛔ banned'); if (p.mute_until && new Date(p.mute_until) > Date.now()) st.push('🔇 muted'); if (p.rank_expires_at && new Date(p.rank_expires_at) > Date.now()) st.push('🕒 temp rank'); if (p.staff_suspended_until && new Date(p.staff_suspended_until) > Date.now()) st.push('⏸️ suspended');
@@ -558,5 +569,10 @@ function ownerPanel() {
   tabBar(mo, tabs);
 }
 
+async function refreshUI() {
+  await loadDir(); const me = await getMe(); if (me) S.me = me;
+  renderLeft(); renderTop(); renderRight(); if (S.view === 'room') paintRoom(true);
+}
+window.NiamApp = { sb, S, cfg, rpc, q, toast, esc, dialog, openModal, loadDir, refreshUI, myLvl, user, fmtT, go };
 boot();
 })();
