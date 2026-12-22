@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NiamChat – VAPID key generator</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem;background:#0c0524;color:#f1ebff;line-height:1.5}
+  button{background:#a855f7;color:#fff;border:0;border-radius:12px;padding:.8rem 1.4rem;font-size:1rem;cursor:pointer}
+  pre{background:#1a0b3d;border:1px solid #6d28d9;border-radius:12px;padding:1rem;white-space:pre-wrap;word-break:break-all}
+  .warn{color:#ffb4c0}
+</style></head><body>
+<h1>VAPID key generator</h1>
+<p>Creates the key pair that lets your server send push notifications. It runs entirely in your browser; nothing is uploaded anywhere.</p>
+<button id="g">Generate keys</button>
+<pre id="o" hidden></pre>
+<p class="warn" id="w" hidden><b>Public key</b> → goes in <code>js/config.js</code> as <code>VAPID_PUBLIC_KEY</code>.<br>
+<b>Private key</b> → ONLY in Supabase Edge Function secrets. Never put it in the website files or share it.<br>
+Save both somewhere safe now; this page can't show the same pair again.</p>
+<script>
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+document.getElementById('g').onclick = async () => {
+  const k = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const pub = b64u(await crypto.subtle.exportKey('raw', k.publicKey));
+  const priv = (await crypto.subtle.exportKey('jwk', k.privateKey)).d;
+  const o = document.getElementById('o');
+  o.hidden = false; o.textContent = 'VAPID_PUBLIC_KEY=' + pub + '\nVAPID_PRIVATE_KEY=' + priv;
+  document.getElementById('w').hidden = false;
+};
+</script></body></html>
