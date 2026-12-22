@@ -109,9 +109,9 @@ const FX = (() => {
     ctx.globalAlpha = 1;
     if (!reduce) raf = requestAnimationFrame(frame);
   }
-  addEventListener('resize', () => { rs(); init(); if (reduce) frame(); });
+  addEventListener('resize', () => { const ow = W, oh = H; rs(); P.forEach(p => { p.x *= W / ow; p.y *= H / oh; }); if (reduce) frame(); });
   rs(); init(); frame();
-  return { set(m) { mode = m; cancelAnimationFrame(raf); init(); frame(); } };
+  return { set(m) { if (m === mode && P.length) return; mode = m; cancelAnimationFrame(raf); init(); frame(); } };
 })();
 function setFavicon(t) {
   const c = { midnight: ['#c084fc', '#6d28d9'], sakura: ['#f9a8d4', '#db2777'], ocean: ['#67e8f9', '#0e7490'], amoled: ['#fafafa', '#8a8a8a'], crimson: ['#ff5c7a', '#9f1239'], arctic: ['#93c5fd', '#2563eb'] }[t] || ['#c084fc', '#6d28d9'];
@@ -250,7 +250,7 @@ async function go(view, id) {
   renderLeft(); renderTop();
 }
 document.addEventListener('click', safe(async e => {
-  const t = e.target.closest('[data-user],[data-go],[data-toggle],[data-theme],[data-act],[data-vote],[data-endpoll]'); if (!t) return;
+  const t = e.target.closest('[data-user],[data-go],[data-toggle],button[data-theme],[data-act],[data-vote],[data-endpoll]'); if (!t) return;
   const d = t.dataset;
   if (d.user) { $('#sres')?.classList.add('hidden'); return openProfile(d.user); }
   if (d.go) return go(d.go, d.id);
