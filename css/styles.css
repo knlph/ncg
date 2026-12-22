@@ -234,3 +234,39 @@ table { width: 100%; border-collapse: collapse; font-size: .88rem; } th, td { te
   background: linear-gradient(100deg, transparent, rgba(255,255,255,.2), transparent); transform: skewX(-18deg);
   animation: shimmer 6s ease-in-out infinite;
 }
+
+/* ---------- images & profile pictures (add-on) ---------- */
+.av-img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+.chat-img { display: block; max-width: min(340px, 100%); max-height: 320px; min-height: 60px; border-radius: 14px; cursor: zoom-in; background: var(--glass2); }
+.bub.imgb { padding: .3rem; white-space: normal; }
+.cap { padding: .35rem .5rem .2rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.attach { height: 46px; padding: 0 .8rem; font-size: 1.1rem; }
+.lightbox { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,.85); display: grid; place-items: center; cursor: zoom-out; animation: fade .2s; }
+.lightbox img { max-width: 94vw; max-height: 92vh; border-radius: 12px; }
+.prev { width: 100%; max-height: 50vh; object-fit: contain; border-radius: 14px; margin-bottom: .8rem; }
+.pfp-pick { display: grid; justify-items: center; gap: .4rem; cursor: pointer; margin: 0; }
+.pfp-circle { width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; font-size: 1.8rem; background: var(--glass2) center / cover; border: 2px dashed var(--acc); transition: box-shadow .25s; }
+.pfp-pick:hover .pfp-circle { box-shadow: 0 0 24px var(--glow); }
+.igrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: .6rem; }
+.igrid .it { padding: .4rem; border-radius: 12px; background: var(--glass2); border: 1px solid var(--line); font-size: .78rem; display: grid; gap: .3rem; }
+.igrid img { width: 100%; height: 100px; object-fit: cover; border-radius: 8px; }
+
+/* ---------- @mentions (Discord style) ---------- */
+.mention { background: color-mix(in srgb, var(--acc) 30%, transparent); border-radius: 6px; padding: 0 .28em; font-weight: 600; cursor: pointer; transition: background .15s, color .15s; }
+.mention:hover { background: var(--acc); color: var(--on-acc); }
+.mention.self { background: rgba(250,168,26,.32); }
+.msg.me:not(.owner) .mention { background: rgba(255,255,255,.26); color: inherit; }
+.msg.ping { background: rgba(250,168,26,.10); box-shadow: inset 3px 0 0 #faa81a; }
+.msg.ping:hover { background: rgba(250,168,26,.15); }
+
+.mpop { position: fixed; z-index: 60; display: none; overflow: auto; border-radius: 14px; padding: .35rem; }
+.mpop.open { display: block; animation: pop .18s var(--ease); }
+.mhead { font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: .35rem .6rem .25rem; }
+.mrow { display: flex; align-items: center; gap: .6rem; padding: .4rem .6rem; border-radius: 10px; cursor: pointer; }
+.mrow.on, .mrow:hover { background: color-mix(in srgb, var(--acc) 26%, transparent); }
+.mrow .msub { margin-left: auto; font-size: .78rem; }
+.mpop .nm { pointer-events: none; }
+.mpop .hint { font-size: .72rem; color: var(--muted); padding: .4rem .6rem .2rem; border-top: 1px solid var(--line); margin-top: .25rem; }
+@media (hover: none) { .mpop .hint { display: none; } }
+.av.sm { width: 28px; height: 28px; font-size: .8rem; }
+.av.sm .dot { width: 9px; height: 9px; }
