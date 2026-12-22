@@ -294,9 +294,9 @@ function msgHTML(m, prev, fresh) {
   if (m.kind === 'system') return `<div class="sysmsg">⚙️ ${esc(m.content)}</div>`;
   if (m.kind === 'announcement') return `<div class="announce">📢 <b>Announcement from Niam</b><p>${linkify(esc(m.content))}</p><time class="muted">${fmtT(m.created_at)}</time>${toolsHTML(m)}</div>`;
   const u = user(m.sender_id), cont = prev && prev.sender_id === m.sender_id && prev.kind !== 'system' && prev.kind !== 'announcement' && new Date(m.created_at) - new Date(prev.created_at) < 3e5;
-  const body = m.kind === 'poll' ? pollHTML(m.poll_id) : m.kind === 'image' ? (H.imgHTML ? H.imgHTML(m) : '<span class="muted">[image]</span>') : linkify(esc(m.content));
+  const body = m.kind === 'poll' ? pollHTML(m.poll_id) : m.kind === 'image' ? (H.imgHTML ? H.imgHTML(m) : '<span class="muted">[image]</span>') : (H.decorateText ? H.decorateText(linkify(esc(m.content)), m) : linkify(esc(m.content)));
   const spark = u.rank === 'owner' ? '<i class="sp" style="left:8%;top:20%"></i><i class="sp" style="right:10%;top:60%;animation-delay:.8s"></i><i class="sp" style="left:48%;bottom:12%;animation-delay:1.5s"></i>' : '';
-  return `<div class="msg ${u.rank} ${m.sender_id === S.me.id ? 'me' : ''} ${cont ? 'cont' : ''} ${fresh ? 'new' : ''}" data-mid="${m.id}">${avHTML(u)}<div class="mb"><div class="mh">${nameHTML(u)}<time>${fmtT(m.created_at)}</time>${m.pinned ? '📌' : ''}</div><div class="bub ${m.kind === 'poll' ? 'poll' : ''} ${m.kind === 'image' ? 'imgb' : ''}">${spark}${body}</div></div>${toolsHTML(m)}</div>`;
+  return `<div class="msg ${u.rank} ${m.sender_id === S.me.id ? 'me' : ''} ${cont ? 'cont' : ''} ${fresh ? 'new' : ''} ${H.isPing && H.isPing(m) ? 'ping' : ''}" data-mid="${m.id}">${avHTML(u)}<div class="mb"><div class="mh">${nameHTML(u)}<time>${fmtT(m.created_at)}</time>${m.pinned ? '📌' : ''}</div><div class="bub ${m.kind === 'poll' ? 'poll' : ''} ${m.kind === 'image' ? 'imgb' : ''}">${spark}${body}</div></div>${toolsHTML(m)}</div>`;
 }
 function pollHTML(pid) {
   const p = S.polls.get(pid); if (!p) return '<span class="muted">Loading poll…</span>';
@@ -334,7 +334,7 @@ function paintComposer() {
   $('#comp').innerHTML = `<div class="composer"><textarea id="mi" rows="1" placeholder="Message…  (Enter to send, Shift+Enter for a new line)"></textarea><button class="btn primary" id="send">Send</button></div><div class="notice-bar hidden" id="nb"></div>`;
   const ta = $('#mi');
   ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 150) + 'px'; });
-  ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+  ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !(H.mentionOpen && H.mentionOpen())) { e.preventDefault(); send(); } });
   $('#send').onclick = send;
   if (H.afterComposer) H.afterComposer();
 }
