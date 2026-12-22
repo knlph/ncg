@@ -1,0 +1,176 @@
+/* NiamChat phone layout. Everything inside the media query only affects screens up to 700px wide,
+   so the desktop site is untouched. */
+#tabbar { display: none; }
+.back { display: none; }
+#tabbar[hidden] { display: none !important; }
+
+/* no sticky hover effects on touch screens */
+@media (hover: none) {
+  .nav:hover, .ucard:hover, .btn:hover, .chip-btn:hover { transform: none; box-shadow: none; }
+}
+
+@media (max-width: 700px) {
+  html, body { overscroll-behavior: none; }
+  body { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+  input, textarea, select { font-size: 16px; }           /* stops iOS zooming into inputs */
+  .glass { backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); }
+
+  /* ----- app shell: one full-screen column, tab bar at the bottom ----- */
+  #app, #app.right-open { display: flex; flex-direction: column; grid-template-columns: none; padding: 0; gap: 0; height: var(--vvh, 100dvh); bottom: auto; animation: none; }
+  #left { display: none !important; }
+  #center { flex: 1; min-height: 0; gap: 0; }
+  #top { border-radius: 0; border-width: 0 0 1px; padding: calc(.55rem + env(safe-area-inset-top)) .7rem .55rem; gap: .4rem; box-shadow: none; }
+  #top h2 { font-size: 1.15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #top [data-toggle="left"] { display: none; }
+  .chip-btn { padding: .2rem; }
+  .chip-btn span:last-child { display: none; }
+  .back { font-size: 1.7rem; line-height: 1; padding: .1rem .7rem; }
+  body.in-conv .back { display: inline-flex; }
+  #stage { border-radius: 0; padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+  body.in-conv #stage { padding-bottom: 0; }
+
+  #tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 22; padding: .3rem .4rem calc(.3rem + env(safe-area-inset-bottom));
+    background: var(--glass); border-top: 1px solid var(--line); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+  body.in-conv #tabbar { display: none; }
+  #tabbar button { flex: 1; display: grid; justify-items: center; gap: .05rem; border: 0; background: transparent; padding: .35rem 0; border-radius: 14px;
+    font-size: .68rem; color: var(--muted); position: relative; cursor: pointer; }
+  #tabbar .ic { font-size: 1.4rem; transition: transform .25s var(--ease); }
+  #tabbar button.on { color: var(--text); }
+  #tabbar button.on .ic { transform: translateY(-2px); filter: drop-shadow(0 0 8px var(--glow)); }
+  #tabbar .ub { position: absolute; top: .1rem; left: 55%; font-size: .66rem; }
+
+  /* ----- chats home ----- */
+  .home-h { font-family: var(--font-d); font-size: 1.9rem; font-weight: 600; padding: .2rem .2rem .8rem; }
+  .roomcard { display: flex; align-items: center; gap: .9rem; padding: .95rem 1rem; border-radius: 20px; border: 1px solid var(--line); background: var(--glass2); margin-bottom: .65rem; cursor: pointer; transition: transform .2s var(--ease), background .2s; }
+  .roomcard:active { transform: scale(.98); background: var(--glow); }
+  .roomcard .ic { width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center; font-size: 1.45rem; background: linear-gradient(135deg, var(--acc), var(--acc2)); flex: none; }
+
+  /* ----- conversation ----- */
+  .room-head { padding: .6rem 1rem; }
+  .list { padding: .8rem .7rem; }
+  .mb { max-width: 84%; }
+  .bub { font-size: 1rem; }
+  .msg .tools { display: none; }
+  .msg.tapped .tools { display: flex; top: -1.7rem; opacity: 1; }
+  .tools button { padding: .45rem .6rem; font-size: 1.1rem; }
+  .composer { padding: .55rem .6rem calc(.55rem + env(safe-area-inset-bottom)); gap: .45rem; }
+  .composer textarea { min-height: 44px; }
+  .composer .btn { height: 44px; }
+  .notice-bar { padding-bottom: calc(.8rem + env(safe-area-inset-bottom)); }
+  .poll { min-width: 0; width: 100%; }
+
+  /* ----- profile sheet (full screen) ----- */
+  #right { position: fixed; inset: 0; width: 100%; max-width: none; border-radius: 0; z-index: 30; padding-top: calc(1rem + env(safe-area-inset-top)); }
+  #app.right-open #right { padding-top: calc(1rem + env(safe-area-inset-top)); padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+
+  /* ----- popups become bottom sheets ----- */
+  .modal-bg { align-items: end; padding: 0; }
+  .modal, .modal.sm { width: 100%; max-height: 90dvh; border-radius: 26px 26px 0 0; padding-bottom: calc(1.3rem + env(safe-area-inset-bottom)); animation: sheet .35s var(--ease); }
+  @keyframes sheet { from { transform: translateY(100%); } }
+  .tabs button { padding: .6rem 1rem; }
+  table { font-size: .82rem; }
+
+  /* ----- people / directory ----- */
+  .ucard { padding: .8rem .7rem; }
+  #toasts { left: 10px; right: 10px; bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .toast-i { max-width: none; }
+
+  /* ----- entry + ban screens ----- */
+  .screen { padding-top: calc(1rem + env(safe-area-inset-top)); padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+  .entry-card { animation: none; }
+  .logo-t { font-size: 96px; }
+  .caution { font-size: 4.5rem; }
+  .cd div { min-width: 62px; padding: .5rem; }
+  .welcome { animation: none; padding: 2rem 1.4rem; }
+}
+
+/* =====================================================================
+   Liquid Glass look (phones). Modelled on iOS 26/27: floating capsule tab bar,
+   floating header and composer, layered translucent material with a specular edge,
+   concentric corners, inset floating sheets. A website can't do Apple's real lensing,
+   so this approximates it with blur, saturation, a highlight layer and an edge light.
+   ===================================================================== */
+:root { --lg-tint: 46%; --lg-blur: 24px; --lg-sat: 1.8; }
+[data-glass="clear"]  { --lg-tint: 20%; --lg-blur: 16px; }
+[data-glass="tinted"] { --lg-tint: 82%; --lg-blur: 30px; }
+
+.seg { display: flex; padding: 3px; border-radius: 999px; background: var(--glass2); border: 1px solid var(--line); }
+.seg button { flex: 1; border: 0; background: transparent; padding: .5rem .2rem; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: .85rem; }
+.seg button.on { background: color-mix(in srgb, var(--acc) 30%, transparent); box-shadow: inset 0 1px 1px rgba(255,255,255,.4); }
+
+@media (max-width: 700px) {
+  body.ios { --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; --font-d: ui-rounded, 'SF Pro Rounded', 'Fredoka', system-ui, sans-serif; }
+
+  /* the shared glass material */
+  #top, #tabbar, .composer, .notice-bar, .roomcard, .modal, .ucard, .stat, .seg {
+    background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0) 55%),
+                color-mix(in srgb, var(--glass) var(--lg-tint), transparent);
+    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(1.06);
+            backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(1.06);
+    border: 1px solid rgba(255,255,255,.2);
+    box-shadow: inset 0 1px 1px rgba(255,255,255,.45), inset 0 -1px 1px rgba(255,255,255,.08), 0 10px 30px rgba(0,0,0,.28);
+  }
+
+  /* floating header */
+  #top { margin: .5rem .6rem 0; padding: .5rem .7rem; border-radius: 26px; }
+  #top h2 { font-size: 1.1rem; }
+  .chip-btn { border-radius: 999px; background: transparent; border: 0; box-shadow: none; }
+
+  /* floating capsule tab bar */
+  #tabbar { left: 12px; right: 12px; bottom: calc(8px + env(safe-area-inset-bottom)); padding: 6px; border-radius: 34px; gap: 2px; }
+  #tabbar button { border-radius: 28px; padding: .4rem 0 .3rem; transition: background .25s var(--ease), color .25s; }
+  #tabbar button.on { background: color-mix(in srgb, var(--acc) 26%, transparent); box-shadow: inset 0 1px 1px rgba(255,255,255,.4), inset 0 -1px 1px rgba(255,255,255,.06); }
+  #tabbar button:active { transform: scale(.94); }
+
+  /* content scrolls underneath the floating bars */
+  #stage { padding-bottom: 0; position: relative; }
+  .pad { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+  .room-head { display: none; }
+  .list { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+  #comp { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; pointer-events: none; }
+  #comp > * { pointer-events: auto; }
+  #pin .pinbar { margin: .5rem .7rem 0; border-radius: 18px; border: 1px solid var(--line); }
+  #toasts { bottom: calc(86px + env(safe-area-inset-bottom)); }
+
+  /* floating message pill with a round send button */
+  .composer { margin: 0 .6rem calc(.5rem + env(safe-area-inset-bottom)); padding: .35rem .35rem .35rem .8rem; border-radius: 28px; align-items: flex-end; }
+  .composer textarea { background: transparent; border: 0; box-shadow: none; padding: .55rem .2rem; min-height: 40px; }
+  .composer textarea:focus { box-shadow: none; }
+  .composer .btn.primary { width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 0; display: grid; place-items: center; box-shadow: none; }
+  .composer .btn.primary::after { content: '↑'; font-size: 1.35rem; font-weight: 700; color: var(--on-acc); }
+  .notice-bar { margin: 0 .6rem calc(.5rem + env(safe-area-inset-bottom)); border-radius: 22px; padding: .7rem 1rem; }
+
+  /* messages: tinted glass bubbles */
+  .msg:not(.me):not(.owner):not(.creator):not(.admin) .bub {
+    background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0) 60%), color-mix(in srgb, var(--bub) 100%, transparent);
+    box-shadow: inset 0 1px 1px rgba(255,255,255,.28);
+  }
+  .msg.me:not(.owner):not(.creator):not(.admin) .bub {
+    background: linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,0) 55%), linear-gradient(135deg, var(--acc), var(--acc2));
+    box-shadow: inset 0 1px 1px rgba(255,255,255,.5), 0 6px 18px var(--glow);
+  }
+  .tools { border-radius: 16px; }
+
+  /* cards and rows */
+  .roomcard { border-radius: 26px; }
+  .roomcard .ic { border-radius: 18px; box-shadow: inset 0 1px 1px rgba(255,255,255,.5); }
+  .ucard { border-radius: 22px; margin-bottom: .4rem; }
+  .stat { border-radius: 18px; }
+  .home-h { font-size: 2.1rem; letter-spacing: -.02em; }
+
+  /* inset floating sheets with a grabber */
+  .modal-bg { padding: 0 6px calc(6px + env(safe-area-inset-bottom)); }
+  .modal, .modal.sm { width: 100%; border-radius: 34px; padding-bottom: 1.3rem; }
+  .modal::before { content: ''; display: block; width: 38px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.35); margin: -.4rem auto .8rem; }
+
+  /* profile sheet */
+  #app.right-open #right { background: color-mix(in srgb, var(--glass) 88%, transparent); -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8); }
+}
+
+/* iOS "Reduce Transparency" / "Increase Contrast" */
+@media (prefers-reduced-transparency: reduce) {
+  :root { --lg-tint: 96%; --lg-blur: 0px; --lg-sat: 1; }
+}
+@media (prefers-contrast: more) {
+  #top, #tabbar, .composer, .roomcard, .modal { border-color: rgba(255,255,255,.55); }
+}
